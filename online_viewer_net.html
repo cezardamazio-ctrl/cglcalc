@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>C.G.L SUCATAS - WhatsApp</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --primaria: #1b5e20;
+            --fundo: #f0f2f5;
+            --texto: #333;
+            --linha: #eee;
+        }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: var(--fundo);
+            margin: 0;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* Container que será transformado em imagem */
+        #tabela-captura {
+            width: 100%;
+            max-width: 400px;
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        header {
+            text-align: center;
+            border-bottom: 4px solid var(--primaria);
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 1.5rem;
+            color: var(--primaria);
+            text-transform: uppercase;
+        }
+
+        .phone {
+            display: block;
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #2e7d32;
+            margin: 5px 0;
+        }
+
+        .badge {
+            font-size: 0.8rem;
+            color: #666;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .item-material {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 5px;
+            border-bottom: 1px solid var(--linha);
+        }
+
+        .input-nome {
+            border: none;
+            font-weight: 600;
+            font-size: 1rem;
+            width: 60%;
+            color: #444;
+        }
+
+        .preco-box {
+            display: flex;
+            align-items: center;
+            font-weight: bold;
+            color: var(--primaria);
+        }
+
+        .input-preco {
+            border: none;
+            width: 60px;
+            text-align: right;
+            font-weight: bold;
+            font-size: 1rem;
+            color: var(--primaria);
+            background: transparent;
+        }
+
+        .btn-excluir {
+            background: none;
+            border: none;
+            color: #ff5252;
+            font-weight: bold;
+            cursor: pointer;
+            padding: 0 10px;
+        }
+
+        /* Área de botões (Não aparecem na imagem salva) */
+        .painel-controles {
+            width: 100%;
+            max-width: 400px;
+            margin-top: 20px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .btn-add { background: #fff; border: 2px solid var(--primaria); color: var(--primaria); }
+        .btn-save { background: var(--primaria); color: white; }
+        .btn-zap { 
+            background: #25d366; color: white; 
+            grid-column: span 2; /* Ocupa as duas colunas */
+            font-size: 1rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn:active { transform: scale(0.98); }
+        
+        /* Ocultar o botão de excluir na hora de gerar a imagem */
+        .ocultar-na-foto .btn-excluir {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div id="tabela-captura">
+    <header>
+        <h1>C.G.L SUCATAS</h1>
+        <span class="phone">46 99115-2036</span>
+        <div class="badge" id="data-hoje">Tabela de Preços • /kg</div>
+    </header>
+
+    <div id="lista">
+        </div>
+</div>
+
+<div class="painel-controles">
+    <button class="btn btn-add" onclick="adicionar()">+ Material</button>
+    <button class="btn btn-save" onclick="salvar()">Salvar Dados</button>
+    <button class="btn btn-zap" onclick="gerarImagem()">📸 GERAR IMAGEM PARA WHATSAPP</button>
+</div>
+
+<script>
+    const KEY = 'cgl_sucatas_img';
+
+    window.onload = () => {
+        const data = new Date();
+        document.getElementById('data-hoje').innerText = `Tabela Atualizada: ${data.toLocaleDateString('pt-BR')}`;
+        
+        const salvos = JSON.parse(localStorage.getItem(KEY)) || [
+            {n: 'Cobre Mel', p: '38,50'},
+            {n: 'Alumínio', p: '9,00'},
+            {n: 'Metal', p: '24,00'}
+        ];
+        salvos.forEach(item => montarLinha(item.n, item.p));
+    };
+
+    function montarLinha(n = '', p = '') {
+        const div = document.createElement('div');
+        div.className = 'item-material';
+        div.innerHTML = `
+            <input type="text" class="input-nome" value="${n}" placeholder="Material">
+            <div class="preco-box">
+                <span>R$</span>
+                <input type="text" class="input-preco" value="${p}" placeholder="0,00">
+                <span style="font-size:0.7rem; color:#888; margin-left:2px">/kg</span>
+            </div>
+            <button class="btn-excluir" onclick="this.parentElement.remove()">✕</button>
+        `;
+        document.getElementById('lista').appendChild(div);
+    }
+
+    function adicionar() { montarLinha(); }
+
+    function salvar() {
+        const nomes = document.querySelectorAll('.input-nome');
+        const precos = document.querySelectorAll('.input-preco');
+        const dados = [];
+        nomes.forEach((el, i) => {
+            if(el.value.trim() !== "") dados.push({ n: el.value, p: precos[i].value });
+        });
+        localStorage.setItem(KEY, JSON.stringify(dados));
+        alert("Salvo!");
+    }
+
+    async function gerarImagem() {
+        const areaCaptura = document.getElementById('tabela-captura');
+        
+        // Adiciona classe para esconder botões de excluir na foto
+        areaCaptura.classList.add('ocultar-na-foto');
+
+        // Gera a imagem
+        const canvas = await html2canvas(areaCaptura, {
+            backgroundColor: "#f0f2f5",
+            scale: 2 // Melhora a qualidade da foto
+        });
+
+        // Converte para link e baixa
+        const link = document.createElement('a');
+        link.download = `CGL_Preços_${new Date().toLocaleDateString()}.png`;
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+
+        // Remove a classe para os botões voltarem a aparecer no app
+        areaCaptura.classList.remove('ocultar-na-foto');
+    }
+</script>
+
+</body>
+</html>
